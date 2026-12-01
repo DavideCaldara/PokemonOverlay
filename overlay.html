@@ -160,10 +160,24 @@
             img.src = urls[idx];
         }
 
+        function parseCSV(text) {
+            const lines = text.trim().split(/\r?\n/);
+            if (lines.length < 2) return [];
+            const headers = lines[0].split(",").map(h => h.replace(/^"|"$/g, "").trim().toLowerCase());
+            return lines.slice(1).map(line => {
+                const cols = line.split(",").map(c => c.replace(/^"|"$/g, "").trim());
+                const obj = {};
+                headers.forEach((h, idx) => { obj[h] = cols[idx] || ""; });
+                return obj;
+            });
+        }
+
         async function updateTeam() {
             try {
                 const res = await fetch(sheetURL, { cache: "no-store" });
-                const data = await res.json();
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                const text = await res.text();
+                const data = parseCSV(text);
 
                 for (let i = 0; i < SLOTS; i++) {
                     const row = data[i];
